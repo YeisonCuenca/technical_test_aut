@@ -1,0 +1,28 @@
+# HALLAZGOS Y CONCLUSIONES – PRUEBAS E2E Y REST API
+
+### 1. Arquitectura e implementacion
+
+- Aunque el enunciado menciona Serenity BDD y Karate como opciones deseables, la suite se implemento con Playwright por solicitud explicita del proceso de seleccion.
+- Por decision arquitectonica propia se integro Serenity/JS sobre Playwright para implementar el patron Screenplay, logrando separar responsabilidades en Tasks, Questions, UI y Models, manteniendo los proyectos E2E y API desacoplados dentro de un mismo repositorio.
+- Se utilizo TypeScript con tipado estricto y validacion Fail-Fast de variables de entorno para detectar errores de configuracion desde el inicio.
+- Se emplearon datos dinamicos (UUID) en las pruebas de API para evitar conflictos con usuarios previos y garantizar ejecuciones independientes y paralelizables.
+
+### 2. Ejercicio 1 – E2E SauceDemo
+
+- Se utilizaron los atributos `data-test` para construir localizadores dinamicos y estables en la seleccion de productos, carrito y checkout.
+- Se valido tanto el contador del carrito como el listado de productos agregados antes de finalizar la orden.
+- Se identifico una diferencia de MAYUS/minus y puntuacion entre el mensaje de confirmacion solicitado ("THANK YOU FOR YOUR ORDER") y el renderizado por la aplicacion ("Thank you for your order!"), ajustando la asercion con expresion regular case-insensitive.
+- Se aprovecharon las esperas automaticas de Playwright, evitando esperas fijas y completando el flujo E2E en menos de 2 segundos.
+
+### 3. Ejercicio 2 – REST API Demoblaze
+
+- Se identifico que la API responde con HTTP 200 tanto en operaciones exitosas como en errores de negocio, delegando la deteccion de fallos al cuerpo de la respuesta.
+- Se encontraron diferencias en los formatos de respuesta entre ambos endpoints: `/signup` retorna una cadena vacia (`""`) en creacion exitosa, `/login` retorna una cadena con el prefijo `Auth_token:` en autenticacion exitosa, y ambos retornan un objeto JSON `{ "errorMessage": "..." }` ante errores de negocio.
+- Se cubrieron ambos escenarios negativos de autenticacion en `/login`: usuario existente con contrasena incorrecta (`Wrong password.`) y usuario inexistente con contrasena incorrecta (`User does not exist.`).
+- Se replico el mecanismo de codificacion Base64 utilizado por el frontend para el envio del campo `password`.
+- Mediante un interceptor de Axios se capturaron y adjuntaron en el reporte HTML las solicitudes y respuestas completas en formato JSON crudo (`api-raw-trace.json`) para cada escenario, permitiendo auditar directamente las entradas y salidas de cada servicio.
+- Durante pruebas con ejecucion paralela simultanea se observaron timeouts intermitentes en `api.demoblaze.com` (`10000ms`), por lo que se configuro ejecucion controlada (`fullyParallel: false`) en el proyecto `api` manteniendo la independencia de datos por escenario y el paralelismo entre las suites E2E y API.
+
+### 4. Conclusion
+
+Se completaron satisfactoriamente todos los escenarios planteados para ambos ejercicios con ejecucion paralela(E2E y API) en pocos segundos. La solucion valida los flujos funcionales E2E y REST API, documenta las particularidades detectadas en cada aplicacion y entrega evidencia completa y reproducible en el reporte HTML.
